@@ -39,6 +39,7 @@ enum AppDefaults {
             // Clipboard
             "restoreClipboardAfterPaste": true,
             "clipboardRestoreDelay": 2.0,
+            PasteTargetDetector.settingsKey: true,
             SmartPunctuation.settingsKey: false,
             "useAppleScriptPaste": false,
 

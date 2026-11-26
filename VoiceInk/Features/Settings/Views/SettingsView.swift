@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage("enableAnnouncements") private var enableAnnouncements = true
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
     @AppStorage("clipboardRestoreDelay") private var clipboardRestoreDelay = 2.0
+    @AppStorage(PasteTargetDetector.settingsKey) private var copyWhenNoTextField = true
     @AppStorage(SmartPunctuation.settingsKey) private var smartPunctuationEnabled = false
     @AppStorage(PasteMethod.userDefaultsKey) private var pasteMethodRawValue = PasteMethod.standard.rawValue
     @AppStorage(AppAppearancePreference.userDefaultsKey) private var appAppearancePreference = AppAppearancePreference
@@ -164,6 +165,13 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(!(PasteMethod(rawValue: pasteMethodRawValue)?.usesClipboard ?? true))
+
+                Toggle(isOn: $copyWhenNoTextField) {
+                    HStack(spacing: 4) {
+                        Text("Copy When No Text Field")
+                        InfoTip("If no text field is selected when the transcription is ready, VoiceInk skips the paste and leaves the text on your clipboard. Click where you want it and press ⌘V. Browsers and web-based apps always get the normal paste.")
+                    }
+                }
 
                 Toggle(isOn: $smartPunctuationEnabled) {
                     HStack(spacing: 4) {

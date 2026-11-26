@@ -118,6 +118,15 @@ class CursorPaster {
 
         let application = NSWorkspace.shared.frontmostApplication
         let appIdentifier = application?.bundleIdentifier ?? "unknown"
+
+        if PasteTargetDetector.isEnabled {
+            let target = PasteTargetDetector.currentTarget()
+            if case .noTextField = target {
+                PasteTargetDetector.log(target, appIdentifier: appIdentifier, sessionID: sessionID)
+                return (copyInsteadOfPasting(originalText, sessionID: sessionID), nil)
+            }
+        }
+
         let focusDiagnostics = PasteFocusDiagnostics(sessionID: sessionID)
         focusDiagnostics.captureAroundPaste(processID: application?.processIdentifier, appIdentifier: appIdentifier)
         let pasteResult = await deliverText(textToDeliver, method: method, sendKey: sendKey, sessionID: sessionID)
@@ -154,6 +163,27 @@ class CursorPaster {
             PasteOutcome(result: pasteResult, autoLearnGeneration: autoLearnGeneration),
             clipboardRestoreTask
         )
+    }
+
+    /// No text field has focus, so pasting would go nowhere. Leave the text on the
+    /// clipboard (never restored) so the user can click the right place and press ⌘V.
+    @MainActor
+    private static func copyInsteadOfPasting(_ text: String, sessionID: String) -> PasteOutcome {
+        if ClipboardManager.copyToClipboard(text) {
+            logger.notice("Copied instead of pasting id=\(sessionID, privacy: .public)")
+            NotificationManager.shared.showNotification(
+                title: String(localized: "No text field selected. Copied, press ⌘V where you want it."),
+                type: .info,
+                duration: 4.0
+            )
+        } else {
+            logger.error("Copy instead of paste failed id=\(sessionID, privacy: .public)")
+            NotificationManager.shared.showNotification(
+                title: String(localized: "No text field selected, and copying failed."),
+                type: .error
+            )
+        }
+        return PasteOutcome(result: .commandNotPosted, autoLearnGeneration: nil)
     }
 
     private static func snapshotClipboard(from pasteboard: NSPasteboard) -> ClipboardSnapshot {
